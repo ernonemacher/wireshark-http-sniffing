@@ -1,0 +1,230 @@
+# Filtros Úteis do Wireshark para Análise de Tráfego HTTP
+# Trabalho de Segurança da Informação - Sniffing
+
+## FILTROS BÁSICOS DE PROTOCOLO
+
+# Exibir todo tráfego HTTP
+http
+
+# Exibir todo tráfego na porta 80
+tcp.port == 80
+
+# Exibir apenas requisições HTTP
+http.request
+
+# Exibir apenas respostas HTTP
+http.response
+
+# Exibir tráfego TCP
+tcp
+
+
+## FILTROS POR MÉTODO HTTP
+
+# Apenas requisições POST (geralmente contêm credenciais)
+http.request.method == "POST"
+
+# Apenas requisições GET
+http.request.method == "GET"
+
+# Requisições PUT
+http.request.method == "PUT"
+
+# Requisições DELETE
+http.request.method == "DELETE"
+
+
+## FILTROS POR ENDEREÇO IP
+
+# Todo tráfego de/para um IP específico
+ip.addr == 192.168.100.20
+
+# Apenas tráfego originado de um IP
+ip.src == 192.168.100.20
+
+# Apenas tráfego destinado a um IP
+ip.dst == 192.168.100.20
+
+# Tráfego entre dois IPs específicos
+ip.addr == 192.168.100.10 and ip.addr == 192.168.100.20
+
+
+## FILTROS DE CONTEÚDO
+
+# Pacotes contendo a palavra "senha"
+http contains "senha"
+
+# Pacotes contendo "password"
+http contains "password"
+
+# Pacotes contendo "usuario" ou "username"
+http contains "usuario" or http contains "username"
+
+# Requisições a uma URI específica
+http.request.uri contains "/login.php"
+
+# Pacotes contendo "cookie"
+http contains "cookie"
+
+
+## FILTROS DE CREDENCIAIS E AUTENTICAÇÃO
+
+# Dados de formulários (POST)
+urlencoded-form
+
+# Cabeçalho de autorização HTTP
+http.authorization
+
+# Cookies
+http.cookie
+
+# Credenciais em Basic Auth
+http.authbasic
+
+# Dados enviados em requisições
+http.file_data
+
+
+## FILTROS COMBINADOS (AND/OR)
+
+# HTTP na porta 80 de um IP específico
+http and ip.addr == 192.168.100.20 and tcp.port == 80
+
+# POST contendo "senha"
+http.request.method == "POST" and http contains "senha"
+
+# GET ou POST
+http.request.method == "GET" or http.request.method == "POST"
+
+# POST com credenciais (múltiplas palavras-chave)
+http.request.method == "POST" and (http contains "password" or http contains "senha" or http contains "passwd")
+
+# Tráfego HTTP entre atacante e vítima
+http and ip.addr == 192.168.100.10 and ip.addr == 192.168.100.20
+
+
+## FILTROS DE ANÁLISE DETALHADA
+
+# Códigos de status HTTP
+http.response.code == 200  # OK
+http.response.code == 302  # Redirect
+http.response.code == 401  # Unauthorized
+http.response.code == 403  # Forbidden
+http.response.code == 404  # Not Found
+http.response.code == 500  # Internal Server Error
+
+# Tipos de conteúdo
+http.content_type contains "text/html"
+http.content_type contains "application/json"
+http.content_type contains "application/x-www-form-urlencoded"
+
+# User-Agent (identificar navegador/sistema)
+http.user_agent
+
+# Host da requisição
+http.host == "192.168.100.20"
+
+
+## FILTROS PARA IDENTIFICAR VAZAMENTO DE DADOS
+
+# Formulários com campos de senha
+http contains "type=\"password\""
+http contains "name=\"senha\""
+http contains "name=\"password\""
+
+# Strings comuns em autenticação
+http contains "login" or http contains "auth" or http contains "signin"
+
+# Dados sensíveis em URL (GET inseguro)
+http.request.uri contains "senha" or http.request.uri contains "password"
+
+
+## FILTROS DE REDE E TCP
+
+# Handshake TCP (SYN, SYN-ACK, ACK)
+tcp.flags.syn == 1
+
+# Conexões estabelecidas
+tcp.flags.syn == 1 and tcp.flags.ack == 0
+
+# Reset de conexão
+tcp.flags.reset == 1
+
+# Pacotes com payload
+tcp.len > 0
+
+# Fragmentação IP
+ip.flags.mf == 1
+
+
+## FILTROS ESTATÍSTICOS
+
+# Pacotes grandes (possível transferência de dados)
+frame.len > 1000
+
+# Pacotes pequenos
+frame.len < 100
+
+# Intervalo de tempo
+frame.time >= "2024-01-01 10:00:00" and frame.time <= "2024-01-01 11:00:00"
+
+
+## EXCLUSÕES (NOT)
+
+# Todo tráfego exceto DNS
+not dns
+
+# HTTP exceto GET
+http and not http.request.method == "GET"
+
+# Não exibir tráfego de um IP específico
+not ip.addr == 192.168.100.1
+
+
+## COMO USAR NO WIRESHARK
+
+1. Digite o filtro na barra superior (Display Filter)
+2. Se o filtro estiver correto, ficará verde
+3. Se houver erro de sintaxe, ficará vermelho
+4. Pressione Enter para aplicar
+
+## ANÁLISE AVANÇADA
+
+# Follow Stream (após selecionar um pacote):
+- Botão direito > Follow > TCP Stream
+- Botão direito > Follow > HTTP Stream
+- Mostra toda a conversa entre cliente e servidor
+
+# Export Objects:
+- File > Export Objects > HTTP
+- Permite salvar arquivos transferidos via HTTP
+
+# Statistics:
+- Statistics > Protocol Hierarchy (hierarquia de protocolos)
+- Statistics > Conversations (conversas entre hosts)
+- Statistics > HTTP > Requests (todas as requisições HTTP)
+
+
+## DICAS DE USO PRÁTICO
+
+1. Comece com filtros simples: http
+2. Refine progressivamente: http.request.method == "POST"
+3. Use contains para buscar palavras-chave: http contains "senha"
+4. Combine filtros com AND/OR para precisão
+5. Use Follow HTTP Stream para ver dados completos
+6. Salve filtros úteis: botão de favoritos ao lado da barra
+
+
+## FILTROS ESPECÍFICOS PARA ESTE TRABALHO
+
+# Capturar login no site vulnerável
+http.request.method == "POST" and http.request.uri contains "login.php"
+
+# Ver credenciais trafegando
+http contains "usuario=" and http contains "senha="
+
+# Analisar resposta do servidor
+http.response and ip.src == 192.168.100.20
+
+# Todo o fluxo entre atacante e vítima na porta 80
+(ip.addr == 192.168.100.10 and ip.addr == 192.168.100.20) and tcp.port == 80

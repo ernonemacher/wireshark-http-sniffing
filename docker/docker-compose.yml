@@ -1,0 +1,55 @@
+version: "3.8"
+
+services:
+  # Container da vítima (Ubuntu + Apache + PHP)
+  victim:
+    container_name: victim-server
+    build:
+      context: ./victim
+      dockerfile: Dockerfile
+    ports:
+      - "8888:80" # HTTP
+      - "8443:443" # HTTPS (para demonstração de mitigação)
+    networks:
+      attack_network:
+        ipv4_address: 172.20.0.20
+    volumes:
+      - ./victim/site:/var/www/html
+      - victim_logs:/var/log/apache2
+    environment:
+      - APACHE_RUN_USER=www-data
+      - APACHE_RUN_GROUP=www-data
+      - APACHE_LOG_DIR=/var/log/apache2
+    hostname: victim-server
+    restart: unless-stopped
+
+  # Container do atacante (ferramentas de rede)
+  attacker:
+    container_name: attacker-box
+    build:
+      context: ./attacker
+      dockerfile: Dockerfile
+    networks:
+      attack_network:
+        ipv4_address: 172.20.0.10
+    volumes:
+      - attacker_captures:/captures
+    hostname: attacker-box
+    stdin_open: true
+    tty: true
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    command: /bin/bash -c "tail -f /dev/null"
+
+networks:
+  attack_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+          gateway: 172.20.0.1
+
+volumes:
+  victim_logs:
+  attacker_captures:

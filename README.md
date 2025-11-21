@@ -65,8 +65,8 @@ Este projeto demonstra de forma prática as vulnerabilidades de segurança relac
 1. **Clone o repositório**
 
 ```bash
-git clone https://github.com/ernonemacher/attack.git
-cd attack
+git clone https://github.com/ernonemacher/wireshark-http-sniffing.git
+cd wireshark-http-sniffing
 ```
 
 2. **Inicie o ambiente Docker**
